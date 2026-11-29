@@ -4,6 +4,7 @@ project:
   render:
     - index.qmd
     - introduction-to-sql.qmd
+    - intermediate-sql.qmd
 format:
   html:
     toc: true
