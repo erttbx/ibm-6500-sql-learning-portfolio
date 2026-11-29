@@ -1,0 +1,315 @@
+---
+title: "Intermediate SQL: Course Completion and Learning Notes"
+subtitle: "IBM 6500 · Customer Insight Methods & Survey Research"
+author: "Yujia Luo"
+date: "2026-11-28"
+format:
+  html:
+    toc: true
+    toc-title: "Contents"
+    toc-depth: 3
+    number-sections: true
+    smooth-scroll: true
+    embed-resources: true
+    theme: cosmo
+    code-copy: true
+    title-block-banner: "#153b50"
+execute:
+  eval: false
+---
+
+::: {.callout-warning title="Draft: completion evidence still required"}
+An authentic **Intermediate SQL** certificate and completion date have not been supplied. The learning notes are prepared, but this report is not ready for submission. The reflection must be reviewed against my own experience, and publication links must be verified after the certificate is added.
+:::
+
+**Student:** Yujia Luo  
+**Course:** IBM 6500 — Customer Insight Methods & Survey Research  
+**Instructor:** Professor Jae Min Jung  
+**Assignment:** SQL3 — Intermediate SQL  
+**Report preparation date:** November 28, 2026
+
+# Course-Completion Evidence
+
+**Evidence pending.** Add the genuine statement showing my learner name, the Intermediate SQL course title, and its actual completion date. No date or course-completion claim is asserted in this draft. The Introduction to SQL certificate belongs to a different course and is not evidence for SQL3.
+
+The repository copy will be named `images/intermediate-sql-certificate.png`. The certificate should also be embedded in the submitted QMD and HTML so the evidence remains visible without a separately downloaded image folder. This report will state the completion date exactly as the certificate records it.
+
+# Learning Notes and Key Takeaways
+
+These notes follow the **classic instructor-led course** and its four chapter titles, verified from DataCamp's lesson pages. DataCamp also offers an AI Tutor curriculum with different section names; the chapter organization should be checked against the version actually completed before submission.
+
+The examples below use an original **synthetic** table, `campaign_daily`, rather than copying course exercise answers. It contains one record per campaign and reporting day. It does not contain actual clinic, patient, advertising-account, or GA4 data. A campaign can appear on several days, so campaign counts and row counts have different meanings.
+
+## Practice data and interpretation {.unnumbered}
+
+| campaign_id | report_day | campaign_name | channel | impressions | clicks | leads | spend |
+|---:|:--|:--|:--|---:|---:|---:|---:|
+| 1 | 2026-11-01 | Local SEO | organic | 1000 | 50 | 5 | 0.00 |
+| 2 | 2026-11-01 | Search Aligners | paid | 2000 | 80 | 8 | 120.00 |
+| 3 | 2026-11-01 | Smile Awareness | social | 1500 | 30 | 2 | 60.00 |
+| 1 | 2026-11-02 | Local SEO | organic | 1200 | 60 | 6 | 0.00 |
+| 2 | 2026-11-02 | Search Aligners | paid | 1800 | 72 | 6 | 108.00 |
+| 4 | 2026-11-02 | Recall Email | email | 800 | 40 | NULL | 20.00 |
+
+`spend` is a hypothetical monetary amount in a common currency. Zero organic advertising spend does not mean that SEO has no labor or operating cost. `leads` counts recorded inquiries in this example, not patients or completed consultations. The missing email lead count is unknown, not zero.
+
+The query results described below were checked on these six rows in an in-memory SQLite database for the shared SQL patterns. That is a local logic check, not evidence of running PostgreSQL, BigQuery, or client data. The course uses PostgreSQL; the BigQuery adaptation discussed later requires platform-specific object names and schema checks. Rendering this document displays SQL without connecting to a database.
+
+## Selecting Data
+
+**Main ideas.** A query starts with a clear question and a defined observation unit. Selecting columns changes which fields appear; it does not necessarily change the number of records. Counting rows, counting observed values, and counting unique entities answer different questions.
+
+**Important SQL syntax.** `SELECT`, `FROM`, `COUNT(*)`, `COUNT(column)`, `COUNT(DISTINCT column)`, `DISTINCT`, and `AS` provide a foundation for inspection. Keywords, column names, commas, quotation marks, and semicolons should be checked systematically when debugging.
+
+**When to use it.** These patterns help inspect a new export, check its coverage, and distinguish repeated campaign-days from distinct campaigns before calculating marketing metrics.
+
+### Count rows, known values, and distinct campaigns
+
+```sql
+SELECT COUNT(*) AS campaign_days,
+       COUNT(leads) AS days_with_known_leads,
+       COUNT(DISTINCT campaign_id) AS distinct_campaigns
+FROM campaign_daily;
+```
+
+**Explanation and expected result.** The result is **6 campaign-days, 5 known lead counts, and 4 distinct campaigns**. `COUNT(leads)` omits the missing value; `COUNT(*)` includes its row. None of these counts identifies unique people.
+
+### Select unique category values
+
+```sql
+SELECT DISTINCT channel
+FROM campaign_daily
+ORDER BY channel;
+```
+
+**Explanation and expected result.** The output contains `email`, `organic`, `paid`, and `social` in alphabetical order. The original six records remain unchanged. Removing `campaign_id` and dates from a result can make different records look identical; applying `DISTINCT` should therefore be a deliberate output decision.
+
+### Write and debug an explicit field list
+
+```sql
+-- Inspect the observed fields needed for campaign review.
+SELECT campaign_id, report_day,
+       campaign_name AS campaign, channel
+FROM campaign_daily
+ORDER BY report_day, campaign_id;
+```
+
+**Explanation and expected result.** This returns six rows, ordered by date and then ID, with `campaign` as an output label. An alias does not rename the original column. A missing comma, misspelled field, or unclosed string could prevent execution; I would first compare the query with the schema rather than changing several clauses at once.
+
+For ordinary analytical queries, the logical processing sequence is broadly **FROM → WHERE → GROUP BY → HAVING → SELECT → DISTINCT → ORDER BY → LIMIT**. This describes how to reason about the result, not a guarantee about the database's physical execution plan. It also explains why a `SELECT` alias should not be assumed available to `WHERE`. For non-standard PostgreSQL identifiers containing spaces, double quotes identify the field; single quotes indicate a text value. Consistent lowercase names with underscores reduce this problem.
+
+**CEP application.** Before analyzing authorized PhD Orthodontics exports, I would define whether a row describes an event, inquiry, campaign-day, or appointment. For survey data, I would similarly distinguish responses from respondents. This prevents a plausible-looking count from being presented as a patient or customer count without support.
+
+## Filtering Records
+
+**Main ideas.** Filtering restricts rows to a stated analytical population. Numeric comparisons, text conditions, Boolean combinations, and missingness checks serve different purposes. The filter definition becomes part of the meaning of any reported result.
+
+**Important SQL syntax.** Useful patterns include `WHERE`, `=`, `<>`, `>`, `>=`, `AND`, `OR`, `BETWEEN`, `IN`, `LIKE`, `NOT LIKE`, `IS NULL`, and `IS NOT NULL`. Parentheses make mixed conditions explicit. `BETWEEN` includes both endpoints; `%` matches a sequence of characters and `_` matches one character in a `LIKE` pattern.
+
+**When to use it.** I would filter to a reporting period, focus on selected channels, investigate campaigns meeting a budget rule, or identify missing outcome data before computing rates.
+
+### Combine business conditions explicitly
+
+```sql
+SELECT campaign_id, report_day, channel, spend
+FROM campaign_daily
+WHERE (channel = 'paid' OR channel = 'social')
+  AND spend BETWEEN 50 AND 120
+ORDER BY report_day, campaign_id;
+```
+
+**Explanation and expected result.** This returns the two paid rows with spend 120 and 108 and the social row with spend 60. It excludes the email record and organic rows. The parentheses ensure that the spend condition applies to both selected channels. This is a budget-based subset, not a conclusion about effectiveness.
+
+### Filter by a category list and a text pattern
+
+```sql
+SELECT campaign_id, report_day, campaign_name
+FROM campaign_daily
+WHERE channel IN ('paid', 'social')
+  AND campaign_name LIKE 'Search%'
+ORDER BY report_day, campaign_id;
+```
+
+**Explanation and expected result.** The two `Search Aligners` campaign-days match. `IN` tests membership in a category list; `LIKE` tests a pattern. Case sensitivity depends on the database and collation, so real text categories need consistent definitions rather than assuming every platform behaves identically. `NOT LIKE` is useful for excluding a pattern, but a missing text value does not automatically pass that condition.
+
+### Identify missing outcomes
+
+```sql
+SELECT campaign_id, campaign_name, report_day
+FROM campaign_daily
+WHERE leads IS NULL;
+```
+
+**Explanation and expected result.** The query identifies campaign 4, `Recall Email`, on November 2. `leads = NULL` is not the correct missingness test. A comparison such as `leads >= 0` also does not retain an unknown value. Excluding missing outcomes can change the sample, so I would report that exclusion rather than silently describing the remainder as the full dataset.
+
+For dates stored with times, I would usually prefer an explicit half-open interval such as `time >= start AND time < end` to avoid ambiguities at a period boundary. A suitable time zone and column type must be confirmed first.
+
+**CEP application.** Filters could define an authorized reporting period or separate local-market observations. I would keep prospectively researched markets distinct from current operating locations. For inquiries, I would state whether missing status records were omitted, reviewed separately, or included in a different denominator. A missing lead count should not be interpreted as evidence that a marketing channel produced no inquiries.
+
+## Aggregate Functions
+
+**Main ideas.** Aggregation turns several records into a summary. Totals, averages, minima, and maxima describe different properties. Arithmetic and rounding help communicate results, but the selected records, missing values, and denominator determine what a metric means.
+
+**Important SQL syntax.** `SUM`, `AVG`, `MIN`, `MAX`, `COUNT`, `ROUND`, arithmetic operators, and descriptive aliases form a practical summary toolkit. Many aggregates ignore `NULL` inputs; their output should therefore be accompanied by the relevant coverage count. Rounding changes displayed precision and should usually follow the underlying calculation.
+
+**When to use it.** These methods summarize spend and outcomes, compare the range of daily observations, and calculate meaningful rates for a defined analytical population.
+
+### Summarize the full practice table
+
+```sql
+SELECT SUM(spend) AS total_spend,
+       ROUND(AVG(spend), 2) AS average_daily_campaign_spend,
+       MIN(spend) AS smallest_spend,
+       MAX(spend) AS largest_spend,
+       SUM(leads) AS known_leads,
+       COUNT(leads) AS days_with_known_leads
+FROM campaign_daily;
+```
+
+**Explanation and expected result.** Spend totals **308.00**; its mean across six campaign-days is **51.33**, with minimum **0** and maximum **120**. The lead sum is **27**, supported by **5 observed lead-count values**. Because the sixth value is missing, 27 is the sum of known counts rather than a verified total for every campaign-day.
+
+### Filter first, then calculate a rate
+
+```sql
+SELECT SUM(spend) AS paid_spend,
+       SUM(clicks) AS paid_clicks,
+       SUM(leads) AS paid_leads,
+       ROUND(1.0 * SUM(spend) / NULLIF(SUM(clicks), 0), 2)
+         AS cost_per_click,
+       ROUND(100.0 * SUM(leads) / NULLIF(SUM(clicks), 0), 2)
+         AS recorded_leads_per_100_clicks
+FROM campaign_daily
+WHERE channel = 'paid';
+```
+
+**Explanation and expected result.** The two paid campaign-days produce spend **228**, clicks **152**, leads **14**, cost per click **1.50**, and **9.21 recorded leads per 100 clicks**. `NULLIF` turns a zero denominator into `NULL`, avoiding a misleading rate. Decimal arithmetic prevents unintended integer truncation. This toy ratio assumes compatible counts; it is not proof of unique-person conversion or a causal advertising effect.
+
+### Round only after forming the metric
+
+```sql
+SELECT campaign_id, report_day,
+       ROUND(100.0 * clicks / NULLIF(impressions, 0), 2)
+         AS click_through_rate_pct
+FROM campaign_daily
+WHERE campaign_id = 2
+ORDER BY report_day;
+```
+
+**Explanation and expected result.** Both paid rows have a click-through rate of **4.00%**. For a combined rate, I would divide total clicks by total impressions, rather than take an unweighted average of daily percentages. A denominator of zero and an unknown denominator need separate interpretation. PostgreSQL can also round a `NUMERIC` value to positions left of the decimal using a negative precision; platform-specific rounding behavior should be checked before transferring that pattern.
+
+**CEP application.** These summaries could support a clearly defined marketing report after the team receives appropriate data access. They could also summarize numeric survey scores after labels, missing codes, and scale direction are checked. I would not divide total spending by a lead sum that silently omits some days, because numerator and denominator coverage would then differ.
+
+## Sorting and Grouping
+
+**Main ideas.** Grouping defines the level at which metrics are calculated; sorting controls how results are displayed. `WHERE` selects input records, while `HAVING` selects groups based on their aggregated characteristics.
+
+**Important SQL syntax.** `GROUP BY`, `ORDER BY`, `ASC`, `DESC`, `HAVING`, and `LIMIT` can be combined with aggregates. Every selected non-aggregated field should belong to the grouping definition. A secondary sort key makes ties more predictable.
+
+**When to use it.** Grouped queries can compare channels or periods, identify larger observed categories, and focus a report on groups satisfying a stated evidence or volume threshold.
+
+### Summarize and order channels
+
+```sql
+SELECT channel, COUNT(*) AS campaign_days,
+       SUM(spend) AS total_spend
+FROM campaign_daily
+GROUP BY channel
+ORDER BY total_spend DESC, channel ASC;
+```
+
+**Explanation and expected result.** The ordered spending totals are **paid 228**, **social 60**, **email 20**, and **organic 0**. Counts refer to campaign-days within each channel, not unique campaigns or people. A high-spend channel is not automatically a successful channel; the ordering answers a spending question only.
+
+### Group on two dimensions
+
+```sql
+SELECT report_day, channel,
+       SUM(clicks) AS clicks
+FROM campaign_daily
+GROUP BY report_day, channel
+ORDER BY report_day, channel;
+```
+
+**Explanation and expected result.** This produces six date–channel groups in the practice data. In a larger table, multiple campaigns within the same day and channel would be combined. Adding `campaign_id` to the grouping would answer a more detailed question and could change the number of output rows.
+
+### Filter groups after selecting complete input rows
+
+```sql
+SELECT channel, COUNT(*) AS observed_campaign_days,
+       SUM(leads) AS recorded_leads
+FROM campaign_daily
+WHERE leads IS NOT NULL
+GROUP BY channel
+HAVING COUNT(*) >= 2
+ORDER BY recorded_leads DESC, channel ASC;
+```
+
+**Explanation and expected result.** The email row is excluded by `WHERE` because its lead count is unknown. `HAVING` then retains **paid: 2 days, 14 leads** and **organic: 2 days, 11 leads**. The social group has only one day and does not meet the rule. The threshold is an illustrative reporting choice, not a general statistical minimum or proof of reliability.
+
+### Combine the course patterns for a managerial question
+
+```sql
+SELECT channel,
+       SUM(spend) AS spend,
+       SUM(clicks) AS clicks,
+       SUM(leads) AS leads,
+       ROUND(1.0 * SUM(spend) / NULLIF(SUM(leads), 0), 2)
+         AS advertising_cost_per_recorded_lead
+FROM campaign_daily
+WHERE leads IS NOT NULL
+  AND spend > 0
+GROUP BY channel
+HAVING SUM(leads) >= 5
+ORDER BY advertising_cost_per_recorded_lead ASC, channel ASC
+LIMIT 3;
+```
+
+**Explanation and expected result.** Only paid search qualifies: **228 spend, 152 clicks, 14 leads**, and **16.29 advertising cost per recorded lead**. The query excludes zero-spend organic rows and the unknown email outcome; the social group fails the five-lead threshold. The conclusion is conditional on these filters. It does not demonstrate that paid search is the best channel overall, and the cost metric excludes unrecorded operating expenses.
+
+**CEP application.** This query pattern would help turn a management question into a reproducible summary with visible inclusion rules. For local SEO work, grouping could summarize keywords by service or market if those categories are well-defined; for website events, group totals must still respect event-versus-session distinctions. Sorting can guide review priorities, but business recommendations also require data-quality and context checks.
+
+# Overall Reflection and Series Synthesis
+
+::: {.callout-note title="Personal reflection draft"}
+The following reflection is prepared for review. It should be revised to match my actual learning experience after completing the assigned course; it is not evidence of course participation.
+:::
+
+The most useful query pattern for me is the combination of `WHERE`, `GROUP BY`, aggregates, `HAVING`, and `ORDER BY`. It makes the path from a managerial question to a summary explicit. For example, a question about paid-channel cost requires a reporting population, compatible costs and outcomes, a grouping rule, and a defensible denominator—not simply a command that returns a number.
+
+The distinction I need to review most carefully is row filtering versus group filtering. In the worked example, `WHERE leads IS NOT NULL` defines which campaign-days enter the calculation; `HAVING COUNT(*) >= 2` then defines which grouped results are displayed. Checking a small table and inspecting intermediate counts provides a concrete way to work through this distinction. I would also review how missing values affect `COUNT`, totals, and averages before interpreting results.
+
+Compared with Introduction to SQL, which established fields, tables, aliases, distinct values, and basic retrieval, this material adds conditional selection and grouped calculations. It changes SQL from a way to inspect records into a way to build reproducible descriptive measures.
+
+These shared SQL patterns can also be adapted to BigQuery, but object paths, types, dates, nested/repeated records, and processing costs require additional checks. In a BigQuery query, a fully qualified source can use backticks around `project.dataset.table`; that path is a replacement for the example table name, not a new SQL business definition. I have paused the separate BigQuery assignment, so this synthesis describes the intended connection rather than claiming that the complete three-course portfolio is finished.
+
+For PhD Orthodontics, the techniques could support authorized website, keyword, inquiry, or aggregated campaign analysis. I would keep recorded inquiries separate from patients and completed consultations, and current-market data separate from prospective-market research. For survey research, similar logic could describe respondent groups after valid coding and missingness rules are established. SQL can organize the evidence; observational comparisons alone cannot establish that a channel or website change caused a business outcome.
+
+I expect to consult the SQL1 selection examples, this report's filtering and aggregation patterns, and the BigQuery reference once its coursework and documentation are complete. Before using any pattern on real data, I would check its observation unit, time period, inclusion criteria, denominator, and interpretation.
+
+## Reusable reference table
+
+| Analytical task | Pattern | Interpretation check |
+|:--|:--|:--|
+| Count records | `COUNT(*)` | What does one row represent? |
+| Count observed values | `COUNT(field)` | How many values are missing? |
+| Count distinct entities | `COUNT(DISTINCT id)` | Is the identifier valid for that entity? |
+| Select eligible rows | `WHERE condition` | Does the condition define the intended population? |
+| Check missingness | `IS NULL` / `IS NOT NULL` | Unknown does not mean zero |
+| Summarize categories | `GROUP BY category` | Are category definitions consistent? |
+| Select summarized groups | `HAVING aggregate_condition` | Why is this threshold appropriate? |
+| Calculate a ratio | Decimal numerator / `NULLIF(denominator, 0)` | Do numerator and denominator cover the same records? |
+| Display ranked results | `ORDER BY metric DESC, tie_breaker` | Ranking is descriptive, not causal |
+
+## Sources and verification notes
+
+- DataCamp, [classic course chapter and lesson outline](https://campus.datacamp.com/courses/intermediate-sql/selecting-data?ex=1). The report uses this version's four chapter titles; examples and explanations are original marketing demonstrations.
+- PostgreSQL documentation: [select lists](https://www.postgresql.org/docs/current/queries-select-lists.html), [table expressions and grouping](https://www.postgresql.org/docs/current/queries-table-expressions.html), [aggregate functions](https://www.postgresql.org/docs/current/functions-aggregate.html), and [ordering results](https://www.postgresql.org/docs/current/queries-order.html).
+- The SQL queries in the four chapter sections were checked against the displayed synthetic data using SQLite. No DataCamp assessment, PostgreSQL service, BigQuery job, or client system was accessed to generate the example results.
+- Supplied SQL3 assignment instructions specify the required certificate, chapter notes, reflection, shared repository, and separate QMD/HTML deliverables.
+
+# Appendix: Publication Links
+
+- [GitHub Repository](https://github.com/erttbx/ibm-6500-sql-learning-portfolio)
+- [Published Intermediate SQL Report](https://erttbx.github.io/ibm-6500-sql-learning-portfolio/intermediate-sql.html)
+- [Published Portfolio Landing Page](https://erttbx.github.io/ibm-6500-sql-learning-portfolio/index.html)
+
+**Publication pending.** These are the repository and intended page destinations. The Intermediate SQL URL is not yet a verified live report. The final portfolio must also include the completed BigQuery report, which is currently paused. Add authentic SQL3 completion evidence, check the course version and personal reflection, publish the rendered files, and test all three links before submission.
