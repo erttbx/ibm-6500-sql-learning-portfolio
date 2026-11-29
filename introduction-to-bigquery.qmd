@@ -1,0 +1,306 @@
+---
+title: "Introduction to BigQuery: Course Completion and Learning Notes"
+subtitle: "IBM 6500 · Customer Insight Methods & Survey Research"
+author: "Yujia Luo"
+date: "2026-11-28"
+format:
+  html:
+    toc: true
+    toc-title: "Contents"
+    toc-depth: 3
+    number-sections: true
+    smooth-scroll: true
+    embed-resources: true
+execute:
+  eval: false
+---
+
+::: {.callout-warning title="Draft — completion evidence pending"}
+The Introduction to BigQuery certificate and completion date have not yet been supplied. This report is a learning-reference draft, not a claim of course completion. Add the authentic certificate, review the personal reflection, render the HTML, and verify the publication links before submission.
+:::
+
+**Student:** Yujia Luo  
+**Course:** IBM 6500 — Customer Insight Methods & Survey Research  
+**Instructor:** Professor Jae Min Jung  
+**Assignment:** SQL2 — Introduction to BigQuery
+
+# Course-Completion Evidence
+
+**Evidence pending.** Insert the authentic Introduction to BigQuery statement here, with the learner name, course title, and actual completion date visible. The Introduction to SQL certificate is a different course and must not be reused.
+
+The project copy of the image will be saved as `images/introduction-to-bigquery-certificate.png`. It should also be embedded in this source if the submitted QMD must render independently of supporting folders. No completion date is asserted in this draft.
+
+# Learning Notes and Key Takeaways
+
+These notes use the four chapter titles in DataCamp’s published course outline. All SQL below is original reference code using synthetic values or explicitly identified placeholders, not copied exercise solutions or client records. Code blocks are displayed for study; rendering this document does not run a cloud query. Examples have not been executed in a live BigQuery project.
+
+For hypothetical object paths, `demo-marketing-project` represents an authorized Google Cloud project, `portfolio_demo` a dataset, and `leads` or `daily_leads` a practice table. These objects are not claimed to exist. Replace them before use. Rows representing marketing inquiries are not patient records, and a recorded request is not proof of a completed consultation.
+
+## BigQuery Architecture and Structure
+
+**Main ideas.** BigQuery is a managed cloud analytics platform. Its separation of storage and distributed computation makes it useful for large analytical workloads without requiring the analyst to administer database servers. SQL still describes the requested result, but the platform also requires decisions about resource organization, access, location, and workload scope.
+
+**Terminology and procedures.** A project provides the cloud resource context. A dataset contains tables and views; a table has a schema describing field names, types, and modes. Query execution is a job. Columns may contain scalar values or nested/repeated structures. Before writing a query, I would identify the active project, locate the dataset/table, inspect its schema and location, and confirm the meaning of one row. Access to a table and permission to run jobs are distinct considerations.
+
+**Syntax and concrete example.** A fully qualified table name contains three parts and is enclosed in backticks:
+
+```sql
+SELECT lead_id, event_date, source
+FROM `demo-marketing-project.portfolio_demo.leads`
+LIMIT 10;
+```
+
+**Explanation.** This template requests three fields from a hypothetical table. The project and dataset identify the table’s location in the resource hierarchy; they are not extra columns. `LIMIT` restricts returned rows, but does not by itself guarantee lower bytes scanned or a particular row order. I would inspect the schema before assuming these field names exist.
+
+**A practical console workflow.** Open BigQuery in Google Cloud Console, select the intended project, locate a permitted dataset, and inspect a table’s schema/details and preview. In the query editor, use GoogleSQL, verify referenced objects and processing location, review the estimated workload, and then run a bounded analytical query. A permission error or location mismatch requires correcting the configuration rather than changing business logic blindly.
+
+**CEP application.** For PhD Orthodontics, an authorized reporting project could organize website events separately from aggregated keyword or consultation summaries. I would distinguish event rows, lead rows, and daily summaries before comparing outcomes. BigQuery would provide an analytical workspace; it would not automatically supply client access or solve inconsistent definitions.
+
+## Writing queries and data types
+
+**Main ideas.** A valid query depends on both SQL syntax and the source schema. Reading a table, loading a file, converting a timestamp, and expanding an array are different operations. Data types affect comparisons, calculations, and missing-value handling.
+
+**Terminology and procedures.** Important types include `INT64`, `FLOAT64`, `NUMERIC`, `BOOL`, `STRING`, `DATE`, `DATETIME`, and `TIMESTAMP`. A timestamp represents an instant; a reporting date depends on the intended time zone. `ARRAY` stores repeated elements and `STRUCT` groups named fields. `UNNEST` turns array elements into rows. `SAFE_CAST` returns `NULL` for a failed supported conversion, so the number of failed conversions should be reviewed.
+
+### Querying and inspecting values
+
+```sql
+SELECT
+  DATE(TIMESTAMP "2026-11-01 02:30:00+00",
+       "America/Los_Angeles") AS local_date,
+  SAFE_CAST("125.50" AS NUMERIC) AS estimated_amount,
+  SAFE_CAST("unknown" AS INT64) AS invalid_integer;
+```
+
+**Explanation.** This self-contained example requires no table. It demonstrates a local reporting date and two conversions. The first timestamp falls on the preceding calendar date in Los Angeles; the invalid integer becomes `NULL`. Converting missing or malformed data to a valid-looking zero would change its meaning.
+
+For routine reporting, I would use `FORMAT_DATE` to create a display label, `EXTRACT` to obtain a date component, and `CURRENT_TIMESTAMP()` when an actual run-time timestamp is needed. I would retain typed dates for filtering and sorting instead of relying on a formatted string.
+
+### Loading a file with a declared schema
+
+**Procedure example.** Confirm the file’s delimiter, header, encoding, valid types, and row grain. Choose an authorized destination and a supported source. For a local CSV, a command-line template is:
+
+```bash
+bq load --source_format=CSV --skip_leading_rows=1 \
+  demo-marketing-project:portfolio_demo.leads \
+  ./leads.csv \
+  lead_id:INTEGER,event_date:DATE,source:STRING
+```
+
+For a CSV already in an authorized Cloud Storage bucket, the equivalent loading idea can be expressed as a GoogleSQL template:
+
+```sql
+LOAD DATA INTO `demo-marketing-project.portfolio_demo.leads`
+  (lead_id INT64, event_date DATE, source STRING)
+FROM FILES (
+  format = "CSV",
+  skip_leading_rows = 1,
+  uris = ["gs://your-existing-bucket/leads.csv"]
+);
+```
+
+**Explanation.** These are alternative ingestion examples, not two steps to run successively on the same file. `./leads.csv` is a local practice file; the `gs://` URI is a replacement location for an existing authorized bucket/object. Neither source is supplied here. After loading, I would check job errors, row counts, types, date ranges, and a small sample before analysis. A successful load does not establish that the data are correct.
+
+### Arrays, records, and text search
+
+```sql
+WITH example AS (
+  SELECT 1 AS example_id,
+         ["organic_search", "referral"] AS channels
+)
+SELECT example_id, channel
+FROM example
+CROSS JOIN UNNEST(channels) AS channel;
+```
+
+```sql
+SELECT SEARCH("mobile consultation request", "consultation")
+       AS contains_search_term;
+```
+
+**Explanation.** The array example expands one synthetic record into two channel rows; those rows do not represent two different people. The second query illustrates a text search rather than exact string equality. Before using search results as categories, I would define what the text signifies and check edge cases.
+
+**CEP application.** These ideas would help import aggregate marketing exports and align event dates. GA4 data can contain repeated event parameters; expanding them without understanding the grain can multiply rows. Date/time conversions, failed casts, and nested records require explicit checks before channel or funnel summaries are meaningful.
+
+## Querying data in BigQuery
+
+**Main ideas.** Common table expressions (CTEs) divide a query into named stages. Aggregation reduces rows to group-level results, while window functions compute across related rows without necessarily collapsing them. Filtering must occur at the appropriate stage.
+
+**Terminology and procedures.** `WHERE` filters source rows; `HAVING` filters grouped results; `QUALIFY` filters window-function results. A CTE improves organization but is not a promise that its result is materialized or reused without additional computation.
+
+### CTEs, counts, and group filters
+
+```sql
+WITH leads AS (
+  SELECT * FROM UNNEST([
+    STRUCT(1 AS example_id, "organic" AS source,
+           TRUE AS requested),
+    STRUCT(2 AS example_id, "organic" AS source,
+           FALSE AS requested),
+    STRUCT(3 AS example_id, "referral" AS source,
+           TRUE AS requested)
+  ])
+), source_summary AS (
+  SELECT source, COUNT(*) AS records,
+         COUNTIF(requested) AS request_records
+  FROM leads
+  GROUP BY source
+)
+SELECT source, records, request_records,
+       SAFE_DIVIDE(request_records, records) AS request_share
+FROM source_summary
+WHERE records >= 2;
+```
+
+**Explanation.** This self-contained example has three invented records. It keeps the organic group with two records and computes its requested share as one out of two. The final `WHERE` acts on the already-aggregated CTE; an equivalent single-stage grouped query could use `HAVING COUNT(*) >= 2`. The denominator is records in this example, not actual website sessions or patients.
+
+### Other aggregate choices
+
+The choice of function should follow the business question. `COUNT(*)` counts rows, while `COUNT(field)` omits `NULL` values. `ANY_VALUE` returns a value from a group without establishing a deterministic “best” record. I would not use it to conceal duplicate keys. `LOGICAL_OR` and `LOGICAL_AND` summarize Boolean conditions, while `STRING_AGG` combines text and `ARRAY_CONCAT_AGG` combines arrays.
+
+```sql
+WITH checks AS (
+  SELECT * FROM UNNEST([
+    STRUCT("organic" AS source, TRUE AS is_request),
+    STRUCT("organic" AS source, FALSE AS is_request),
+    STRUCT("referral" AS source, TRUE AS is_request)
+  ])
+)
+SELECT COUNT(*) AS records,
+       LOGICAL_OR(is_request) AS any_request,
+       LOGICAL_AND(is_request) AS all_requested,
+       STRING_AGG(DISTINCT source, ", " ORDER BY source)
+         AS observed_sources
+FROM checks;
+```
+
+**Explanation.** The result distinguishes at least one request from every record being a request and lists the two observed source categories. For very large datasets, functions such as `APPROX_COUNT_DISTINCT` and `APPROX_QUANTILES` may provide approximate summaries. They should be labelled as estimates and should not be interpreted as exact counts or exact quantiles.
+
+### Window functions and result filtering
+
+```sql
+WITH daily AS (
+  SELECT * FROM UNNEST([
+    STRUCT(DATE "2026-11-01" AS day, 4 AS requests),
+    STRUCT(DATE "2026-11-02" AS day, 7 AS requests),
+    STRUCT(DATE "2026-11-03" AS day, 5 AS requests)
+  ])
+)
+SELECT day, requests,
+       LAG(requests) OVER (ORDER BY day) AS prior_row_requests,
+       SUM(requests) OVER (
+         ORDER BY day
+         ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+       ) AS running_requests,
+       RANK() OVER (ORDER BY requests DESC) AS request_rank
+FROM daily
+QUALIFY request_rank <= 2
+ORDER BY request_rank, day;
+```
+
+**Explanation.** Window calculations use all three synthetic days before `QUALIFY` keeps the two highest-ranked days. The cumulative total follows date order, while the ranking uses request count. `LAG` returns the previous row in the stated order, not automatically the previous calendar day if dates are missing. Ties can make `RANK() <= 2` return more than two rows; `ROW_NUMBER` with a suitable tie-breaker is a different choice.
+
+**CEP application.** CTEs could separate raw event selection, aggregation, and rate calculations. Windows could describe a sequence of daily inquiries or compare observations over time. Before interpreting a change as marketing effectiveness, I would check tracking consistency, seasonality, and the correct unit of analysis; a SQL trend alone does not establish causation.
+
+## Data management and optimization
+
+**Main ideas.** Joins combine related records, DML changes stored data, and optimization controls the workload required to answer a question. All three require attention to table grain and the scope of the operation.
+
+**Terminology and procedures.** An inner join keeps matching pairs; left/right joins preserve the indicated side; a full outer join preserves unmatched records from either side. Repeated keys can multiply rows even if the query runs successfully. I would check key uniqueness, unmatched counts, and before/after row counts. A left join followed by a right-side filter in `WHERE` can remove the unmatched rows that the join originally preserved.
+
+### A join that preserves unclassified records
+
+```sql
+WITH daily AS (
+  SELECT * FROM UNNEST([
+    STRUCT("organic" AS source, 4 AS requests),
+    STRUCT("referral" AS source, 2 AS requests)
+  ])
+), labels AS (
+  SELECT "organic" AS source, "Search" AS channel_group
+)
+SELECT d.source, d.requests,
+       COALESCE(l.channel_group, "Unclassified") AS channel_group
+FROM daily AS d
+LEFT JOIN labels AS l
+  ON d.source = l.source;
+```
+
+**Explanation.** Both synthetic source rows remain. The unmatched referral row is explicitly labelled rather than silently dropped. In a real lookup table, multiple labels for one source could duplicate request counts, so I would verify the lookup key before summing any joined values. Aggregating each input to compatible keys can prevent some, but not all, join errors.
+
+### Controlled data changes
+
+```sql
+CREATE TEMP TABLE practice_labels AS
+SELECT "organic" AS source, "Search" AS channel_group;
+
+UPDATE practice_labels
+SET channel_group = "Organic search"
+WHERE source = "organic";
+
+SELECT * FROM practice_labels;
+```
+
+**Explanation.** Run these statements together as a GoogleSQL script. They demonstrate an `UPDATE` on temporary practice data, not on a client table. `INSERT` adds rows, `DELETE` removes matching rows, and `MERGE` supports conditional actions based on source/target matches. Before changing persistent data, I would preview the intended selection, confirm key matching and permissions, and document the expected effect. I would not run modifying statements simply to inspect data.
+
+### Reduce unnecessary processing
+
+```sql
+SELECT event_date, source, SUM(requests) AS total_requests
+FROM `demo-marketing-project.portfolio_demo.daily_leads`
+WHERE event_date >= DATE_SUB(CURRENT_DATE(), INTERVAL 90 DAY)
+  AND event_date < CURRENT_DATE()
+GROUP BY event_date, source;
+```
+
+**Explanation.** This template assumes `daily_leads` has typed `event_date`, `source`, and numeric `requests` fields. It selects the previous 90 complete date values, excluding the current partial day. If the table is partitioned on `event_date`, an appropriate filter can prune partitions. If it is not partitioned that way, the same filter does not automatically confer that benefit.
+
+My optimization checklist is to select needed columns, constrain the relevant dates/partitions, aggregate before expensive joins where appropriate, inspect execution details, and compare results as well as estimated or actual processing. `SELECT * ... LIMIT 10` is not a reliable way to reduce scanned bytes on a large columnar table.
+
+**CEP application.** A recurring marketing report should retrieve the necessary dates and fields rather than repeatedly reading all available events. A channel lookup should preserve unknown categories for review. This makes future reporting more efficient and auditable without treating speed as a substitute for correct metrics.
+
+# Overall Reflection and Future Reference
+
+**Reflection draft for personal review.** The most useful ideas for my work are the project–dataset–table hierarchy, explicit schema checks, staged queries with CTEs, and the distinction between row counts and business outcomes. They provide a way to organize a repeatable marketing analysis instead of manually combining exports.
+
+BigQuery involves more than memorizing SQL. I also need to know which resources I can access, how data were loaded, which time zone and row grain apply, and how much work a query may require. A syntactically valid result can still answer the wrong managerial question.
+
+The topics that require the most careful review are nested/repeated fields, join duplication, and filtering after window calculations. My review method would be to start with a small synthetic example, state its expected grain, and examine intermediate results before applying the pattern to larger authorized data.
+
+For the PhD Orthodontics CEP, BigQuery could support analysis of permitted website-event exports and aggregated marketing outcomes if access is provided. GA4 exports contain event-level records and repeated parameters, so a page view, a recorded form event, and a completed consultation must remain different measures. A GA4 BigQuery link and actual export availability are prerequisites; this report does not claim that the client has granted either.
+
+For future reference, I would revisit fully qualified paths, date/time conversions, `UNNEST`, `COUNTIF`, `SAFE_DIVIDE`, `HAVING`, `QUALIFY`, window ordering, join-key checks, and partition-aware filtering. These notes will become a personal learning record only after I have completed the course and reviewed the explanations against my own experience.
+
+## Quick-reference table
+
+| Task | Pattern | Main check |
+|---|---|---|
+| Address a table | Backticked `project.dataset.table` | Correct object, access and location |
+| Preserve conversion failures | `SAFE_CAST(x AS INT64)` | Count newly missing values |
+| Expand repeated values | `UNNEST(array_field)` | Resulting row grain |
+| Count a condition | `COUNTIF(condition)` | Correct denominator |
+| Calculate a share | `SAFE_DIVIDE(numerator, denominator)` | A zero denominator yields NULL |
+| Filter aggregate results | `HAVING` | Applied after grouping |
+| Filter window results | `QUALIFY` | Applied after window calculation |
+| Preserve unmatched records | `LEFT JOIN` | Repeated keys and later filters |
+| Improve workload scope | Column selection and partition filter | Same intended result |
+
+## Learning resources
+
+Chapter names were checked against the [DataCamp course outline](https://www.datacamp.com/courses/introduction-to-bigquery). Technical references below support the original examples; they are not evidence that these examples have been run.
+
+- [Google Cloud: BigQuery overview](https://docs.cloud.google.com/bigquery/docs/introduction)
+- [GoogleSQL query syntax](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/query-syntax)
+- [Loading CSV data](https://docs.cloud.google.com/bigquery/docs/loading-data-cloud-storage-csv)
+- [Aggregate functions](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/aggregate_functions)
+- [Data manipulation language](https://docs.cloud.google.com/bigquery/docs/data-manipulation-language)
+- [Query optimization](https://docs.cloud.google.com/bigquery/docs/best-practices-performance-compute)
+- [GA4 BigQuery export schema](https://support.google.com/analytics/answer/7029846?hl=en)
+
+# Appendix: Publication Links
+
+- [GitHub Repository](https://github.com/erttbx/ibm-6500-sql-learning-portfolio)
+- [Published Introduction to BigQuery Report](https://erttbx.github.io/ibm-6500-sql-learning-portfolio/introduction-to-bigquery.html)
+- [Published Portfolio Landing Page](https://erttbx.github.io/ibm-6500-sql-learning-portfolio/index.html)
+
+**Publication pending.** The BigQuery report URL is the intended destination, not a verified live report. This draft is being prepared separately from the published SQL1 materials. The HTML and landing page must be updated and verified after authentic completion evidence is added.
