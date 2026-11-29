@@ -16,7 +16,7 @@ execute:
 ---
 
 ::: {.callout-note title="Completion record"}
-The supplied statement records completion on November 30, 2025. Its visibility within the IBM 6500 DataCamp classroom still needs to be confirmed.
+The supplied statement records completion on November 30, 2025. On November 28, 2026, Professor Jae Min Jung confirmed that I am already enrolled in his DataCamp classroom. The certificate date is reproduced as issued.
 :::
 
 **Student:** Yujia Luo  

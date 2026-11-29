@@ -21,4 +21,4 @@ The certificate is embedded in the report source and HTML; a PNG copy is in `ima
 
 Submit only `introduction-to-sql.qmd` and `docs/introduction-to-sql.html` to Canvas.
 Read the personal reflection and ensure it matches your learning experience.
-The supplied statement records completion on November 30, 2025; confirm that this record is visible in the IBM 6500 DataCamp classroom.
+The supplied statement records completion on November 30, 2025. Professor Jae Min Jung confirmed classroom enrollment on November 28, 2026; the report preserves the certificate date as issued.

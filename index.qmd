@@ -10,7 +10,7 @@ date: "2026-11-28"
 This portfolio brings together DataCamp course-completion evidence and learning notes for SQL and BigQuery, with applications to digital marketing analytics and the PhD Orthodontics CEP.
 
 ::: {.callout-warning title="Portfolio in preparation"}
-The Introduction to SQL report includes a supplied DataCamp statement and learning notes. The report includes a note about IBM 6500 classroom verification. The other reports will be added after their corresponding assignments are completed.
+The Introduction to SQL report includes a supplied DataCamp statement and learning notes. Professor Jae Min Jung confirmed my DataCamp classroom enrollment on November 28, 2026. The other reports will be added after their corresponding assignments are completed.
 :::
 
 # Reports
