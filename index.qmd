@@ -1,0 +1,13 @@
+---
+title: "IBM 6500 SQL Learning Portfolio"
+---
+
+This portfolio will contain learning notes for three SQL and BigQuery assignments.
+
+# Reports
+
+| Assignment | Status |
+|---|---|
+| Introduction to SQL | To be published |
+| Introduction to BigQuery | To be completed |
+| Intermediate SQL | To be completed |
