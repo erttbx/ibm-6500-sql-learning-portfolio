@@ -10,7 +10,7 @@ date: "2026-11-28"
 This portfolio brings together DataCamp course-completion evidence and learning notes for SQL and BigQuery, with applications to digital marketing analytics and the PhD Orthodontics CEP.
 
 ::: {.callout-warning title="Portfolio in preparation"}
-The Introduction to SQL report includes a supplied DataCamp statement and learning notes. Professor Jae Min Jung confirmed my DataCamp classroom enrollment on November 28, 2026. The other reports will be added after their corresponding assignments are completed.
+The Introduction to SQL report includes a supplied DataCamp statement and learning notes. Professor Jae Min Jung confirmed my DataCamp classroom enrollment on November 28, 2026. Intermediate SQL notes are drafted, but the certificate and public release are pending. Introduction to BigQuery is currently paused and is not yet a completed report.
 :::
 
 # Reports
@@ -19,6 +19,6 @@ The Introduction to SQL report includes a supplied DataCamp statement and learni
 |---|---|---|
 | SQL1 | [Introduction to SQL](introduction-to-sql.html) | Statement and learning notes included |
 | Later assignment | Introduction to BigQuery | To be completed |
-| Later assignment | Intermediate SQL | To be completed |
+| SQL3 | [Intermediate SQL](intermediate-sql.html) | Draft: certificate and publication pending |
 
 All three reports will remain in this repository. Each report will have its own HTML filename, while this page serves as the portfolio homepage.
