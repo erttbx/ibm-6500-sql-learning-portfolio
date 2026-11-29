@@ -3,6 +3,7 @@ project:
   output-dir: docs
   render:
     - index.qmd
+    - introduction-to-sql.qmd
 format:
   html:
     toc: true
@@ -12,5 +13,7 @@ format:
     smooth-scroll: true
     embed-resources: true
     theme: cosmo
+    code-copy: true
+    title-block-banner: "#153b50"
 execute:
   eval: false

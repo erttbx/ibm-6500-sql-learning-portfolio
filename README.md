@@ -1,22 +1,24 @@
-# IBM 6500 SQL Learning Portfolio
+# IBM 6500 SQL Learning Portfolio — Yujia Luo
 
-Shared portfolio for three DataCamp assignments:
+DataCamp course completion evidence and learning notes for IBM 6500.
 
-1. Introduction to SQL
-2. Introduction to BigQuery
-3. Intermediate SQL
+## Reports
 
-## Project structure
+- [Introduction to SQL](https://erttbx.github.io/ibm-6500-sql-learning-portfolio/introduction-to-sql.html)
+- Introduction to BigQuery: to be completed
+- Intermediate SQL: to be completed
 
-Quarto source files belong in the repository root. Rendered HTML pages belong in `docs/`.
-The portfolio homepage is `index.qmd`; each assignment has a distinct source and HTML filename.
+[Portfolio homepage](https://erttbx.github.io/ibm-6500-sql-learning-portfolio/)
 
 ## Render
 
-Run `quarto render` from the project folder.
+Open the project folder in Positron and run `quarto render` in the terminal.
+Rendered HTML files go to `docs/`. GitHub Pages uses `main` and `/docs`.
+SQL examples are displayed as reference code, with no database connection required.
+The certificate is embedded in the report source and HTML; a PNG copy is in `images/`.
 
-## GitHub Pages
+## Submission
 
-Use the `main` branch and `/docs` folder.
-
-Course reports and supporting evidence will be added separately.
+Submit only `introduction-to-sql.qmd` and `docs/introduction-to-sql.html` to Canvas.
+Read the personal reflection and ensure it matches your learning experience.
+The supplied statement records completion on November 30, 2025; confirm that this record is visible in the IBM 6500 DataCamp classroom.
