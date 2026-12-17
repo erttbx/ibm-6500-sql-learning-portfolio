@@ -3,6 +3,10 @@ title: "Introduction to SQL: Course Completion and Learning Notes"
 subtitle: "IBM 6500 · Customer Insight Methods & Survey Research"
 author: "Yujia Luo"
 date: "2026-11-28"
+header-includes: |
+  <style>
+  #title-block-header .quarto-title-banner :is(h1.title, .subtitle) { color: #fff !important; opacity: 1; }
+  </style>
 format:
   html:
     toc: true
@@ -11,6 +15,7 @@ format:
     number-sections: true
     smooth-scroll: true
     embed-resources: true
+    title-block-banner: "#153b50"
 execute:
   eval: false
 ---
