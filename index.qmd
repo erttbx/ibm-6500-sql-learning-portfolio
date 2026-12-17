@@ -2,6 +2,10 @@
 title: IBM 6500 SQL and BigQuery Learning Portfolio
 author: Yujia Luo
 date: 2026-12-17
+header-includes: |
+  <style>
+  #title-block-header .quarto-title-banner h1.title { color: #fff !important; }
+  </style>
 ---
 
 **IBM 6500 · Customer Insight Methods & Survey Research**
