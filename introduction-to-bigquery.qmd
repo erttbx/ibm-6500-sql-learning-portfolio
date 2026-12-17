@@ -1,0 +1,100 @@
+---
+title: "Introduction to BigQuery: Course Completion and Learning Notes"
+author: "Yujia Luo"
+date: "2026-12-17"
+format:
+  html:
+    toc: true
+    toc-title: "Contents"
+    toc-depth: 3
+    number-sections: true
+    smooth-scroll: true
+    embed-resources: true
+    theme: cosmo
+    title-block-banner: "#153b50"
+---
+
+**IBM 6500 · Customer Insight Methods & Survey Research**  
+Professor Jae Min Jung
+
+# Course-Completion Evidence
+
+I completed [Introduction to BigQuery](https://www.datacamp.com/courses/introduction-to-bigquery) on December 17, 2026. My DataCamp statement shows my account name, **yujialuo**.
+
+![DataCamp statement for Introduction to BigQuery](images/introduction-to-bigquery-certificate.png){width=100%}
+
+# Learning Notes and Key Takeaways
+
+I use a fictional example from the PHD Orthodontics consultation funnel. A visitor may start a form more than once. How can I count the sessions that reached that step without counting every retry as another potential patient?
+
+## BigQuery Architecture and Structure
+
+BigQuery separates storage from query processing. A project contains datasets, and each dataset can contain tables and views. Before writing a query, I check which project will be billed and what a row in the source table represents.
+
+```sql
+SELECT table_name, column_name, data_type
+FROM `my-project.analytics.INFORMATION_SCHEMA.COLUMNS`
+WHERE table_name = 'events'
+ORDER BY ordinal_position;
+```
+
+This template lists the fields and types in an example events table. I would substitute the actual project, dataset and table names. For a GA4 export, I would look for a repeated event parameters field before trying to select a session ID. A view can give my team a consistent definition of a form start without storing another copy of the raw events.
+
+## Writing queries and data types
+
+I use a typed date for date comparisons and keep identifiers as strings when leading zeros matter. A failed conversion can stop a query. With `SAFE_CAST`, I can count the values that need inspection.
+
+```sql
+SELECT raw_id, SAFE_CAST(raw_id AS INT64) AS parsed_id
+FROM UNNEST(['103', 'unknown', '104']) AS raw_id;
+```
+
+The numeric strings become 103 and 104. The word 'unknown' yields NULL. If these were session parameters, I would report how many could not be read before excluding them. Replacing every unknown ID with zero could collapse unrelated visits into a single session.
+
+## Querying data in BigQuery
+
+An array can hold several observations in one row. A correlated `UNNEST` expands each array. I count distinct session keys after expansion because one session can now occupy several rows.
+
+```sql
+WITH visits AS (
+  SELECT 'A' AS session_key, ['start','start','submit'] AS steps
+  UNION ALL
+  SELECT 'B', ['start']
+)
+SELECT step, COUNT(*) AS events,
+       COUNT(DISTINCT session_key) AS sessions
+FROM visits CROSS JOIN UNNEST(steps) AS step
+GROUP BY step
+ORDER BY step;
+```
+
+The start row has three events across two sessions. The submit row has one event in one session. In this example one of two starting sessions submitted. In GA4 I would combine the user and session identifiers, then verify that submission followed the start. For a daily trend, a window function such as `SUM(starts) OVER (ORDER BY day)` keeps each daily row and adds a running total.
+
+## Data management and optimization
+
+I would load recurring extracts into a staging table, check the schema and duplicate keys, then append validated rows to a reporting table. For a table partitioned by visit date, a direct date filter can reduce the partitions scanned. Clustering by clinic can help when queries routinely select one location.
+
+```sql
+SELECT visit_date, COUNT(*) AS sessions,
+       SAFE_DIVIDE(SUM(requested), COUNT(*)) AS request_rate
+FROM `my-project.analytics.treatment_sessions`
+WHERE visit_date >= DATE '2026-11-01'
+  AND visit_date < DATE '2026-12-01'
+  AND clinic = 'San Gabriel'
+GROUP BY visit_date
+ORDER BY visit_date;
+```
+
+This template assumes one row per visit and a complete 0/1 request flag. It returns a fraction for each observed day in November. A missing day deserves an export check before anyone records zero traffic. I would compare the estimated bytes processed before and after applying the partition filter and selecting only the necessary columns.
+
+# Overall Reflection
+
+The repeated start in session A is the example I would revisit first. Counting the three starts would give a completion rate of one third. Counting the two starting sessions gives one half. I would use the event count to investigate retries and the session count to evaluate the funnel. The distinction matters when deciding whether a change to a form improved completion.
+
+My introductory SQL notes help me check which rows a filter selects. BigQuery adds another question for me to ask after each expansion or join. How many rows now belong to each visit? For the CEP I would check that count before comparing San Gabriel with Chino Hills, then use the grouping patterns in Intermediate SQL to compare like traffic sources.
+
+# Appendix: Publication Links
+
+- [GitHub Repository](https://github.com/erttbx/ibm-6500-sql-learning-portfolio)
+- [Published Introduction to BigQuery Report](https://erttbx.github.io/ibm-6500-sql-learning-portfolio/introduction-to-bigquery.html)
+- [Published Portfolio Landing Page](https://erttbx.github.io/ibm-6500-sql-learning-portfolio/index.html)

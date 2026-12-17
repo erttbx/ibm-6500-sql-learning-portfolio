@@ -1,19 +1,14 @@
 project:
   type: default
   output-dir: docs
-  render:
-    - index.qmd
-    - introduction-to-sql.qmd
 format:
   html:
+    theme: cosmo
+    title-block-banner: "#153b50"
+    code-copy: true
+    embed-resources: true
+    number-sections: true
     toc: true
     toc-title: Contents
     toc-depth: 3
-    number-sections: true
     smooth-scroll: true
-    embed-resources: true
-    theme: cosmo
-    code-copy: true
-    title-block-banner: "#153b50"
-execute:
-  eval: false

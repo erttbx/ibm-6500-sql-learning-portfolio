@@ -1,24 +1,15 @@
 ---
-title: "IBM 6500 SQL Learning Portfolio"
-author: "Yujia Luo"
-date: "2026-11-28"
+title: IBM 6500 SQL and BigQuery Learning Portfolio
+author: Yujia Luo
+date: 2026-12-17
 ---
 
-**Student:** Yujia Luo  
-**Course:** IBM 6500 — Customer Insight Methods & Survey Research
+**IBM 6500 · Customer Insight Methods & Survey Research**
 
-This portfolio brings together DataCamp course-completion evidence and learning notes for SQL and BigQuery, with applications to digital marketing analytics and the PhD Orthodontics CEP.
-
-::: {.callout-warning title="Portfolio in preparation"}
-The Introduction to SQL report includes a supplied DataCamp statement and learning notes. Professor Jae Min Jung confirmed my DataCamp classroom enrollment on November 28, 2026. The other reports will be added after their corresponding assignments are completed.
-:::
+These notes connect my DataCamp coursework to questions about how visitors reach a treatment page and request a consultation.
 
 # Reports
 
-| Assignment | Report | Status |
-|---|---|---|
-| SQL1 | [Introduction to SQL](introduction-to-sql.html) | Statement and learning notes included |
-| Later assignment | Introduction to BigQuery | To be completed |
-| Later assignment | Intermediate SQL | To be completed |
-
-All three reports will remain in this repository. Each report will have its own HTML filename, while this page serves as the portfolio homepage.
+1. [Introduction to SQL](introduction-to-sql.html)
+2. [Introduction to BigQuery](introduction-to-bigquery.html)
+3. [Intermediate SQL](intermediate-sql.html)

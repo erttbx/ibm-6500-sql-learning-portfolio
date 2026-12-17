@@ -1,0 +1,139 @@
+---
+title: "Intermediate SQL: Course Completion and Learning Notes"
+author: "Yujia Luo"
+date: "2026-12-17"
+format:
+  html:
+    toc: true
+    toc-title: "Contents"
+    toc-depth: 3
+    number-sections: true
+    smooth-scroll: true
+    embed-resources: true
+    theme: cosmo
+    title-block-banner: "#153b50"
+---
+
+**IBM 6500 · Customer Insight Methods & Survey Research**  
+Professor Jae Min Jung
+
+# Course-Completion Evidence
+
+I completed [Intermediate SQL](https://www.datacamp.com/courses/intermediate-sql) on December 15, 2026. My [DataCamp statement](https://www.datacamp.com/statement-of-accomplishment/course/6873ba8f2a1ffa0c074bce08d04b84e7c980691f) displays my name as **yujialuo**.
+
+![DataCamp completion statement for Intermediate SQL, awarded to yujialuo.](images/intermediate-sql-certificate.png){width=100%}
+
+# Learning Notes and Key Takeaways
+
+For my PHD Orthodontics CEP, I want to compare consultation requests across two locations. I use six fictional treatment-page sessions so I can check each answer by hand. These examples contain no client results. Each row represents one session attributed to one clinic. A request counts once if the visitor successfully submitted the form after viewing the treatment page. A missing device means the device was unknown.
+
+| session_id | clinic | channel | device | requested |
+|---|---|---|---|---:|
+| 1 | San Gabriel | Organic | Mobile | 1 |
+| 2 | San Gabriel | Organic | Desktop | 0 |
+| 3 | San Gabriel | Paid | Mobile | 0 |
+| 4 | Chino Hills | Organic | Mobile | 0 |
+| 5 | Chino Hills | Organic | Mobile | 1 |
+| 6 | Chino Hills | Paid | NULL | 1 |
+
+**Try the examples in BigQuery.** Run this setup once at the top of the same script as the four queries. The temporary table keeps the exercise separate from the clinic’s data.
+
+```sql
+CREATE TEMP TABLE treatment_sessions AS
+SELECT 1 AS session_id, 'San Gabriel' AS clinic,
+       'Organic' AS channel, 'Mobile' AS device, 1 AS requested
+UNION ALL SELECT 2, 'San Gabriel', 'Organic', 'Desktop', 0
+UNION ALL SELECT 3, 'San Gabriel', 'Paid', 'Mobile', 0
+UNION ALL SELECT 4, 'Chino Hills', 'Organic', 'Mobile', 0
+UNION ALL SELECT 5, 'Chino Hills', 'Organic', 'Mobile', 1
+UNION ALL SELECT 6, 'Chino Hills', 'Paid', NULL, 1;
+```
+
+## Selecting Data
+
+**Question.** How much device information is available before I break down the funnel by device?
+
+I use `SELECT` to choose fields and `AS` to label the output. With `COUNT`, the expression inside the parentheses determines what gets counted. I can check coverage and the number of categories in one pass.
+
+```sql
+SELECT COUNT(*) AS sessions,
+       COUNT(device) AS known_devices,
+       COUNT(DISTINCT device) AS device_types
+FROM treatment_sessions;
+```
+
+**Result.** The query returns one row with 6 sessions, 5 recorded device values and 2 distinct device types. Session 6 contributes to the first count only. The five recorded values could come from repeat visitors, so I cannot use that number as a count of people.
+
+**CEP use.** The missing device belongs to a session with a successful request. Dropping that row would make a device report account for only two of the three requests. I would show an unknown category when reconciling the device breakdown to the total.
+
+## Filtering Records
+
+**Question.** Which organic mobile sessions should I inspect when reviewing the consultation form?
+
+I use `WHERE` to select individual rows. `IN` matches any listed value, while `AND` requires every condition to hold. For text searches, `LIKE 'San%'` matches a prefix. I prefer exact names here because another clinic could have the same prefix. I use `IS NULL` to investigate missing values.
+
+```sql
+SELECT session_id, clinic, requested
+FROM treatment_sessions
+WHERE clinic IN ('San Gabriel', 'Chino Hills')
+  AND channel = 'Organic'
+  AND device = 'Mobile'
+ORDER BY session_id;
+```
+
+**Result.** The output contains sessions 1, 4 and 5. Session 2 fails the device condition. Session 3 fails the channel condition. Of the three qualifying sessions, only session 4 ended without a request.
+
+**CEP use.** I would check whether session 4 reached the consultation button or started the form. The request flag alone cannot identify the step where the visitor left. If I wrote the two clinic conditions with `OR`, I would enclose them in parentheses so the channel and device filters apply to both locations.
+
+## Aggregate Functions
+
+**Question.** What percentage of organic treatment-page sessions led to a request?
+
+`SUM` adds numeric values, `AVG` calculates their mean, and `MIN` and `MAX` show the extremes. When each session has a complete 0/1 flag, the mean is the proportion of sessions with a request. I round only the final percentage.
+
+```sql
+SELECT COUNT(*) AS organic_sessions,
+       SUM(requested) AS request_sessions,
+       ROUND(100.0 * AVG(requested), 1) AS request_pct
+FROM treatment_sessions
+WHERE channel = 'Organic';
+```
+
+**Result.** Sessions 1, 2, 4 and 5 qualify. Their flags sum to 2, so the result is 4 sessions, 2 with requests and 50.0%. A missing flag would be excluded by `AVG`. I would compare `COUNT(requested)` with `COUNT(*)` before relying on this calculation.
+
+**CEP use.** This rate tells me how often an organic session reached the final step. To measure form completion specifically, I would first limit the denominator to sessions that started the form. Those two rates answer different questions.
+
+## Sorting and Grouping
+
+**Question.** Which clinic has the higher organic request rate, and how much traffic supports the comparison?
+
+`GROUP BY` gives each clinic its own denominator. `HAVING` filters the resulting groups. I use `ORDER BY` with a second field to keep ties in a predictable order.
+
+```sql
+SELECT clinic, COUNT(*) AS sessions,
+       SUM(requested) AS requests,
+       ROUND(100.0 * AVG(requested), 1) AS request_pct
+FROM treatment_sessions
+WHERE channel = 'Organic'
+GROUP BY clinic
+HAVING COUNT(*) >= 2
+ORDER BY request_pct DESC, clinic ASC;
+```
+
+**Result.** Chino Hills appears first alphabetically. Both clinics have 2 organic sessions and 1 request, so both rates are 50.0%. The two-session minimum illustrates how the clause works. It is too small to support a performance decision.
+
+**CEP use.** Across all channels, Chino Hills has two requests and San Gabriel has one. The extra request came from a paid session. If I compared the totals alone, I might mistakenly credit organic search for the difference. I would use the same dates and channel rules at both clinics before recommending an SEO change.
+
+# Overall Reflection and Series Synthesis
+
+The most useful habit for me is to write down what one row represents before choosing a function. Introduction to SQL gave me a way to retrieve records. In this exercise, I had to decide which records belonged in the denominator and whether missing values changed it. Session 6 made that distinction easy to see.
+
+I found it harder to decide where to apply a filter. I can check the order of operations by crossing out the paid sessions first and then counting the rows left at each clinic. That made the difference between `WHERE` and `HAVING` clear. If I raise the minimum to three organic sessions, the query returns no rows even though both clinics have three sessions overall.
+
+In BigQuery, I would start with GA4 events, combine the user pseudonymous ID and session ID to identify sessions, and check event timestamps for the sequence from treatment view to consultation click, form start and successful submission. I would collapse repeated submissions within a session before calculating rates. For the CEP, I expect to reuse the counting example to audit missing fields and the grouped query to compare locations by device. I would return to the introductory notes to check field selection and the BigQuery material for working with nested event parameters.
+
+# Appendix: Publication Links
+
+- [GitHub Repository](https://github.com/erttbx/ibm-6500-sql-learning-portfolio)
+- [Published Intermediate SQL Report](https://erttbx.github.io/ibm-6500-sql-learning-portfolio/intermediate-sql.html)
+- [Published Portfolio Landing Page](https://erttbx.github.io/ibm-6500-sql-learning-portfolio/index.html)
