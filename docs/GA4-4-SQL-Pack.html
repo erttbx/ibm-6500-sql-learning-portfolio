@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <meta name="author" content="Yujia Luo" />
+  <title>GA4-4 | SQL Pack</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      background-color: #1a1a1a;
+      border: none;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">GA4-4 | SQL Pack</h1>
+<p class="subtitle">From product discovery to checkout</p>
+<p class="author">Yujia Luo</p>
+</header>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#how-much-browsing-happens-each-day"
+id="toc-how-much-browsing-happens-each-day">01 · How much browsing
+happens each day?</a></li>
+<li><a href="#which-shopping-events-are-recorded"
+id="toc-which-shopping-events-are-recorded">02 · Which shopping events
+are recorded?</a></li>
+<li><a href="#which-pages-deserve-a-closer-look"
+id="toc-which-pages-deserve-a-closer-look">03 · Which pages deserve a
+closer look?</a></li>
+<li><a href="#can-we-reconstruct-sessions-on-every-device"
+id="toc-can-we-reconstruct-sessions-on-every-device">04 · Can we
+reconstruct sessions on every device?</a></li>
+<li><a href="#where-do-shoppers-spend-active-time"
+id="toc-where-do-shoppers-spend-active-time">05 · Where do shoppers
+spend active time?</a></li>
+<li><a href="#which-products-draw-views-but-few-cart-additions"
+id="toc-which-products-draw-views-but-few-cart-additions">06 · Which
+products draw views but few cart additions?</a></li>
+<li><a href="#how-much-revenue-comes-from-each-recorded-order"
+id="toc-how-much-revenue-comes-from-each-recorded-order">07 · How much
+revenue comes from each recorded order?</a></li>
+<li><a href="#where-does-the-shopping-sequence-break"
+id="toc-where-does-the-shopping-sequence-break">08 · Where does the
+shopping sequence break?</a></li>
+<li><a href="#appendix" id="toc-appendix">Appendix</a></li>
+</ul>
+</nav>
+<style>
+body{max-width:880px;margin:auto;padding:2rem 5%;font:17px/1.62 system-ui;color:#263347}h1,h2{line-height:1.23;color:#69254c}h2{margin-top:2em;border-top:1px solid #e1ced8;padding-top:1em}a{color:#86355d}pre{background:#faf4f7;padding:1.1em;border-left:4px solid #ae557b;overflow:auto;font:14px/1.5 monospace}nav ul{list-style:none;padding:0}.subtitle{font-size:1.3em} @media print{pre{white-space:pre-wrap}h2{break-after:avoid}}
+</style>
+<p><strong>IBM 6500 · Individual milestone 4 · January 1–7,
+2021</strong></p>
+<p>Where do shoppers stop between viewing a product and buying it? I
+first check traffic and tracking quality, then compare product interest,
+orders and the sequence of actions within a session.</p>
+<p>Each block runs independently in BigQuery using GoogleSQL and the <a
+href="https://developers.google.com/analytics/bigquery/web-ecommerce-demo-dataset">Google
+Merchandise Store sample export</a>. The daily table suffixes restrict
+scans to seven days. Google obscures parts of the sample, so I use it to
+illustrate measurement decisions and avoid drawing business conclusions
+from placeholder values.</p>
+<h2 id="how-much-browsing-happens-each-day">01 · How much browsing
+happens each day?</h2>
+<p>I count page views and distinct browser identifiers for each date.
+Views per viewer helps me distinguish a busy day driven by more visitors
+from one driven by deeper browsing. I exclude missing IDs from both
+sides of the ratio, and one person using two browsers may count
+twice.</p>
+<pre class="sql"><code>SELECT event_date,
+       COUNT(*) AS page_views,
+       COUNT(DISTINCT user_pseudo_id) AS viewers,
+       ROUND(SAFE_DIVIDE(COUNT(*),
+             COUNT(DISTINCT user_pseudo_id)), 2) AS views_per_viewer
+FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`
+WHERE _TABLE_SUFFIX BETWEEN &#39;20210101&#39; AND &#39;20210107&#39;
+  AND event_name = &#39;page_view&#39;
+  AND user_pseudo_id IS NOT NULL
+GROUP BY event_date
+ORDER BY event_date;</code></pre>
+<h2 id="which-shopping-events-are-recorded">02 · Which shopping events
+are recorded?</h2>
+<p>For each observed shopping action, I compare event volume with the
+number of identifiers that triggered it. A large gap for add_to_cart
+could reflect shoppers adding several products or a tag firing twice, so
+I would inspect a session before changing the site. These totals include
+repeated actions in any order, and distinct counts skip null IDs.</p>
+<pre class="sql"><code>SELECT event_name, COUNT(*) AS actions,
+       COUNT(DISTINCT user_pseudo_id) AS observed_users
+FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`
+WHERE _TABLE_SUFFIX BETWEEN &#39;20210101&#39; AND &#39;20210107&#39;
+  AND event_name IN (&#39;view_item&#39;, &#39;add_to_cart&#39;,
+                     &#39;begin_checkout&#39;, &#39;purchase&#39;)
+GROUP BY event_name
+ORDER BY actions DESC;</code></pre>
+<h2 id="which-pages-deserve-a-closer-look">03 · Which pages deserve a
+closer look?</h2>
+<p>I extract page_location as a string and strip query strings and
+fragments so campaign tags do not split a page across rows. The ten most
+viewed URLs give me a shortlist for reviewing product links and
+navigation. This approach can merge product variants if the store
+identifies them through URL parameters.</p>
+<pre class="sql"><code>WITH pages AS (
+  SELECT (SELECT p.value.string_value
+          FROM UNNEST(event_params) AS p
+          WHERE p.key = &#39;page_location&#39; LIMIT 1) AS url
+  FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`
+  WHERE _TABLE_SUFFIX BETWEEN &#39;20210101&#39; AND &#39;20210107&#39; AND event_name = &#39;page_view&#39;
+)
+SELECT REGEXP_REPLACE(url, r&#39;[?#].*$&#39;, &#39;&#39;) AS clean_url,
+       COUNT(*) AS views
+FROM pages
+WHERE NULLIF(TRIM(url), &#39;&#39;) IS NOT NULL
+GROUP BY clean_url
+ORDER BY views DESC, clean_url
+LIMIT 10;</code></pre>
+<h2 id="can-we-reconstruct-sessions-on-every-device">04 · Can we
+reconstruct sessions on every device?</h2>
+<p>I read ga_session_id from its integer field and flag events missing
+either part of the user and session pair. The percentage shows how much
+of each device category’s shopping activity the final funnel excludes
+for missing keys. If one device has a high exclusion rate, I would check
+its tracking before comparing conversion rates. The extraction assumes
+one value per key.</p>
+<pre class="sql"><code>WITH keyed AS (
+  SELECT device.category AS device_type, user_pseudo_id,
+         (SELECT p.value.int_value FROM UNNEST(event_params) AS p
+          WHERE p.key = &#39;ga_session_id&#39; LIMIT 1) AS sid
+  FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`
+  WHERE _TABLE_SUFFIX BETWEEN &#39;20210101&#39; AND &#39;20210107&#39;
+    AND event_name IN (&#39;view_item&#39;, &#39;add_to_cart&#39;, &#39;purchase&#39;)
+)
+SELECT device_type, COUNT(*) AS shopping_events,
+       COUNTIF(user_pseudo_id IS NULL OR sid IS NULL) AS excluded,
+       ROUND(100 * SAFE_DIVIDE(
+         COUNTIF(user_pseudo_id IS NULL OR sid IS NULL),
+         COUNT(*)), 2) AS excluded_pct
+FROM keyed
+GROUP BY device_type
+ORDER BY excluded_pct DESC;</code></pre>
+<h2 id="where-do-shoppers-spend-active-time">05 · Where do shoppers
+spend active time?</h2>
+<p>I sum engagement_time_msec across events and convert milliseconds to
+minutes for each device category. Minutes per observed user puts devices
+with different audience sizes on a comparable scale and helps prioritize
+usability testing. Missing duration contributes zero, so incomplete
+collection can depress the average. This metric measures reported
+engagement time and excludes idle time that GA4 does not record as
+engagement.</p>
+<pre class="sql"><code>WITH activity AS (
+  SELECT device.category AS device_type, user_pseudo_id,
+         (SELECT p.value.int_value FROM UNNEST(event_params) AS p
+          WHERE p.key = &#39;engagement_time_msec&#39; LIMIT 1) AS ms
+  FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`
+  WHERE _TABLE_SUFFIX BETWEEN &#39;20210101&#39; AND &#39;20210107&#39; AND user_pseudo_id IS NOT NULL
+)
+SELECT device_type, COUNT(DISTINCT user_pseudo_id) AS users_seen,
+       ROUND(SUM(COALESCE(ms, 0)) / 60000.0, 2) AS active_minutes,
+       ROUND(SAFE_DIVIDE(SUM(COALESCE(ms, 0)),
+             60000.0 * COUNT(DISTINCT user_pseudo_id)), 2)
+         AS minutes_per_user
+FROM activity
+GROUP BY device_type
+ORDER BY minutes_per_user DESC;</code></pre>
+<h2 id="which-products-draw-views-but-few-cart-additions">06 · Which
+products draw views but few cart additions?</h2>
+<p>I expand the items array and compare cart entries with detail views
+for products with at least ten view entries. Among frequently viewed
+products, a low ratio suggests I should review price visibility or the
+placement of the cart button. The ratio counts item rows, so repeated
+additions and quick adds can push it above 100%.</p>
+<pre class="sql"><code>SELECT i.item_id,
+       COUNTIF(e.event_name = &#39;view_item&#39;) AS view_rows,
+       COUNTIF(e.event_name = &#39;add_to_cart&#39;) AS cart_rows,
+       ROUND(100 * SAFE_DIVIDE(
+         COUNTIF(e.event_name = &#39;add_to_cart&#39;),
+         COUNTIF(e.event_name = &#39;view_item&#39;)), 2) AS adds_per_100_views
+FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*` AS e
+CROSS JOIN UNNEST(e.items) AS i
+WHERE _TABLE_SUFFIX BETWEEN &#39;20210101&#39; AND &#39;20210107&#39;
+  AND e.event_name IN (&#39;view_item&#39;, &#39;add_to_cart&#39;)
+  AND i.item_id IS NOT NULL AND i.item_id NOT IN (&#39;&#39;, &#39;(not set)&#39;)
+GROUP BY i.item_id
+HAVING COUNTIF(e.event_name = &#39;view_item&#39;) &gt;= 10
+ORDER BY adds_per_100_views, view_rows DESC, i.item_id;</code></pre>
+<h2 id="how-much-revenue-comes-from-each-recorded-order">07 · How much
+revenue comes from each recorded order?</h2>
+<p>I keep the earliest purchase with a reported USD amount for each
+usable transaction ID. Daily order counts and average order value help
+explain whether revenue changes come from order volume or basket size.
+This assumes unique transaction IDs across the week, so reused sample
+IDs can undercount orders. Revenue here precedes refunds.</p>
+<pre class="sql"><code>WITH orders AS (
+  SELECT event_date, ecommerce.transaction_id AS order_id,
+         ecommerce.purchase_revenue_in_usd AS usd
+  FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`
+  WHERE _TABLE_SUFFIX BETWEEN &#39;20210101&#39; AND &#39;20210107&#39; AND event_name = &#39;purchase&#39;
+    AND ecommerce.transaction_id NOT IN (&#39;&#39;, &#39;(not set)&#39;)
+    AND ecommerce.purchase_revenue_in_usd IS NOT NULL
+  QUALIFY ROW_NUMBER() OVER (
+    PARTITION BY ecommerce.transaction_id
+    ORDER BY event_timestamp, ecommerce.purchase_revenue_in_usd DESC
+  ) = 1
+)
+SELECT event_date, COUNT(*) AS orders_with_revenue,
+       ROUND(SUM(usd), 2) AS revenue_usd,
+       ROUND(AVG(usd), 2) AS average_order_usd
+FROM orders
+GROUP BY event_date
+ORDER BY event_date;</code></pre>
+<h2 id="where-does-the-shopping-sequence-break">08 · Where does the
+shopping sequence break?</h2>
+<p>I start with each session’s first product view, then find its first
+later cart addition and first purchase after that addition. Left joins
+keep sessions that stop early, so the two percentages use the correct
+starting population for each step. A lower cart-to-purchase rate would
+lead me to inspect checkout events and shipping information. Strict
+timestamp comparisons exclude tied events, and the seven-day window can
+truncate sessions. The sequence can involve different products within
+one session.</p>
+<pre class="sql"><code>WITH extracted AS (
+  SELECT user_pseudo_id AS uid, event_timestamp AS ts, event_name,
+         (SELECT p.value.int_value FROM UNNEST(event_params) AS p
+          WHERE p.key = &#39;ga_session_id&#39; LIMIT 1) AS sid
+  FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`
+  WHERE _TABLE_SUFFIX BETWEEN &#39;20210101&#39; AND &#39;20210107&#39;
+    AND event_name IN (&#39;view_item&#39;, &#39;add_to_cart&#39;, &#39;purchase&#39;)
+    AND user_pseudo_id IS NOT NULL
+), first_views AS (
+  SELECT uid, sid, MIN(ts) AS view_ts
+  FROM extracted
+  WHERE sid IS NOT NULL AND event_name = &#39;view_item&#39;
+  GROUP BY uid, sid
+), carts AS (
+  SELECT v.uid, v.sid, MIN(e.ts) AS cart_ts
+  FROM first_views AS v
+  LEFT JOIN extracted AS e
+    ON e.uid = v.uid AND e.sid = v.sid
+   AND e.event_name = &#39;add_to_cart&#39; AND e.ts &gt; v.view_ts
+  GROUP BY v.uid, v.sid
+), outcomes AS (
+  SELECT c.uid, c.sid, c.cart_ts, MIN(e.ts) AS buy_ts
+  FROM carts AS c
+  LEFT JOIN extracted AS e
+    ON e.uid = c.uid AND e.sid = c.sid
+   AND e.event_name = &#39;purchase&#39; AND e.ts &gt; c.cart_ts
+  GROUP BY c.uid, c.sid, c.cart_ts
+)
+SELECT COUNT(*) AS viewing_sessions,
+       COUNT(cart_ts) AS cart_sessions,
+       COUNT(buy_ts) AS buying_sessions,
+       ROUND(100 * SAFE_DIVIDE(COUNT(cart_ts), COUNT(*)), 2)
+         AS view_to_cart_pct,
+       ROUND(100 * SAFE_DIVIDE(COUNT(buy_ts), COUNT(cart_ts)), 2)
+         AS cart_to_purchase_pct
+FROM outcomes;</code></pre>
+<h2 id="appendix">Appendix</h2>
+<ul>
+<li><a
+href="https://github.com/erttbx/ibm-6500-sql-learning-portfolio">GitHub
+repository</a></li>
+<li><a
+href="https://erttbx.github.io/ibm-6500-sql-learning-portfolio/GA4-4-SQL-Pack.html">GitHub
+Pages · GA4-4 SQL Pack</a></li>
+</ul>
+</body>
+</html>
